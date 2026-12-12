@@ -1,1 +1,106 @@
-# Endless-Challenge-Game
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Endless Challenge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10182b;color:white;font-family:Arial;text-align:center}
+header{padding:15px;font-size:25px;font-weight:bold;color:#55e6ff}
+#game{width:min(94vw,800px);height:450px;max-height:65vh;margin:10px auto;background:linear-gradient(#162c50,#387e9a);position:relative;overflow:hidden;border:3px solid #55e6ff;border-radius:15px}
+#ground{position:absolute;bottom:0;width:100%;height:65px;background:#263b31;border-top:5px solid #7ce66d}
+#player{position:absolute;bottom:65px;left:65px;width:42px;height:55px;background:#ffd34f;border-radius:12px 12px 5px 5px;z-index:2}
+#player:after{content:"";position:absolute;top:12px;right:5px;width:9px;height:9px;background:#152238;border-radius:50%}
+.obstacle{position:absolute;bottom:65px;width:35px;height:48px;background:#ff5555;border-radius:8px}
+.coin{position:absolute;bottom:145px;width:23px;height:23px;background:#ffe14b;border-radius:50%;border:4px solid #ffae00}
+#score{font-size:19px;margin:10px}
+#overlay{position:absolute;inset:0;background:#071326dd;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:5}
+button{padding:13px 27px;border:0;border-radius:10px;background:#22d3ee;color:#071326;font-size:18px;font-weight:bold;margin:8px}
+.controls{display:flex;justify-content:center;gap:15px;margin:12px}
+.controls button{width:125px}
+</style>
+</head>
+<body>
+<header>⚡ ENDLESS CHALLENGE</header>
+<div id="score">Score: 0 | Coins: 0</div>
+<div id="game">
+<div id="player"></div>
+<div id="ground"></div>
+<div id="overlay">
+<h2>ENDLESS CHALLENGE</h2>
+<p>Jump over obstacles and collect coins!</p>
+<button onclick="startGame()">PLAY NOW</button>
+</div>
+</div>
+<div class="controls">
+<button onclick="jump()">JUMP ▲</button>
+</div>
+<p>Tap JUMP to avoid obstacles.</p>
+<script>
+const game=document.getElementById("game");
+const player=document.getElementById("player");
+const overlay=document.getElementById("overlay");
+const scoreText=document.getElementById("score");
+let running=false,score=0,coins=0,y=0,vy=0;
+let obstacles=[],coinItems=[],last=0,spawn=0,coinSpawn=0;
+function jump(){
+ if(running && y===0)vy=13;
+}
+document.addEventListener("keydown",e=>{
+ if(e.code==="Space"||e.code==="ArrowUp"){e.preventDefault();jump();}
+});
+function makeItem(type){
+ let el=document.createElement("div");
+ el.className=type;
+ game.appendChild(el);
+ return {el,x:game.clientWidth+20};
+}
+function startGame(){
+ obstacles.forEach(o=>o.el.remove());
+ coinItems.forEach(c=>c.el.remove());
+ obstacles=[];coinItems=[];
+ score=0;coins=0;y=0;vy=0;spawn=0;coinSpawn=0;
+ player.style.bottom="65px";
+ overlay.style.display="none";
+ running=true;last=performance.now();
+ requestAnimationFrame(loop);
+}
+function endGame(){
+ running=false;
+ overlay.style.display="flex";
+ overlay.innerHTML="<h2>GAME OVER</h2><p>Score: "+score+" | Coins: "+coins+"</p><button onclick='startGame()'>PLAY AGAIN</button>";
+}
+function loop(t){
+ if(!running)return;
+ let dt=Math.min((t-last)/16.67,2);
+ last=t;
+ score+=Math.max(1,Math.floor(dt));
+ vy-=0.7*dt;y=Math.max(0,y+vy*dt);if(y===0)vy=0;
+ player.style.bottom=(65+y)+"px";
+ spawn+=dt;coinSpawn+=dt;
+ if(spawn>75){obstacles.push(makeItem("obstacle"));spawn=0;}
+ if(coinSpawn>105){coinItems.push(makeItem("coin"));coinSpawn=0;}
+ let speed=5+Math.min(score/500,5);
+ for(let o of obstacles){
+  o.x-=speed*dt;o.el.style.left=o.x+"px";
+  if(o.x<105&&o.x+35>65&&y<42){endGame();return;}
+ }
+ for(let c of coinItems){
+  c.x-=speed*dt;c.el.style.left=c.x+"px";
+  let playerY=game.clientHeight-65-y-55;
+  let coinY=game.clientHeight-145-23;
+  if(c.x<107&&c.x+23>65&&Math.abs(playerY-coinY)<45){
+   c.el.remove();c.x=-1000;coins++;
+  }
+ }
+ obstacles=obstacles.filter(o=>{if(o.x< -50){o.el.remove();return false;}return true;});
+ coinItems=coinItems.filter(c=>{if(c.x< -50||c.x===-1000){c.el.remove();return false;}return true;});
+ scoreText.textContent="Score: "+score+" | Coins: "+coins;
+ requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
